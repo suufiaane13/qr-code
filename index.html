@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram QR Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #1e1e2e;
+    --accent: #e1306c;
+    --accent2: #833ab4;
+    --accent3: #fcaf45;
+    --text: #f0f0f5;
+    --muted: #5a5a7a;
+    --glow: 0 0 40px rgba(225, 48, 108, 0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    overflow-x: hidden;
+  }
+
+  /* Animated mesh background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 50% at 10% 20%, rgba(131,58,180,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 90% 80%, rgba(225,48,108,0.10) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(252,175,69,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 500px;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    animation: fadeSlideDown 0.6s ease both;
+  }
+
+  .logo {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent), var(--accent3));
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    box-shadow: var(--glow);
+  }
+
+  .header-text h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #fff 40%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-text p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    animation: fadeSlideUp 0.6s ease 0.1s both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(225,48,108,0.5), transparent);
+  }
+
+  /* Input group */
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .input-wrapper {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0 1rem;
+    gap: 0.5rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .input-wrapper:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(225,48,108,0.12);
+  }
+
+  .input-prefix {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--accent);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.95rem;
+    padding: 0.9rem 0;
+  }
+
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  /* Options row */
+  .options-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .option-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  select, input[type="color"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    padding: 0.65rem 0.85rem;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  .color-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .color-picker-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .color-picker-wrap:focus-within { border-color: var(--accent); }
+
+  .color-picker-wrap input[type="color"] {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    height: 42px;
+    width: 48px;
+    cursor: pointer;
+    background: transparent;
+  }
+
+  .color-label-val {
+    flex: 1;
+    padding: 0 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Button */
+  .btn-generate {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.2s;
+  }
+
+  .btn-generate:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(225,48,108,0.4);
+  }
+
+  .btn-generate:active { transform: translateY(0); }
+
+  .btn-generate::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    pointer-events: none;
+  }
+
+  /* QR Output */
+  .qr-output {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem 2rem 2rem;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    animation: fadeScaleIn 0.4s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .qr-output.visible { display: flex; }
+
+  .qr-output::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(252,175,69,0.5), transparent);
+  }
+
+  .qr-frame {
+    position: relative;
+    padding: 1.25rem;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), var(--glow);
+  }
+
+  /* Corner decorations */
+  .qr-frame::before, .qr-frame::after {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    border-color: var(--accent);
+    border-style: solid;
+  }
+  .qr-frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+  .qr-frame::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+  #qrcode { line-height: 0; }
+  #qrcode canvas, #qrcode img { border-radius: 4px; display: block; }
+
+  /* Instagram handle badge */
+  .handle-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 0.45rem 1rem;
+  }
+
+  .handle-badge span.at {
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  .handle-badge span.name {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* URL display */
+  .url-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    word-break: break-all;
+    text-align: center;
+  }
+
+  /* Download button */
+  .btn-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background: transparent;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .btn-download:hover {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(225,48,108,0.3);
+  }
+
+  /* Error */
+  .error-msg {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: #ff6b6b;
+    display: none;
+    margin-top: -1rem;
+    padding-left: 0.25rem;
+  }
+
+  /* Animations */
+  @keyframes fadeSlideDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeScaleIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">📸</div>
+    <div class="header-text">
+      <h1>Instagram QR</h1>
+      <p>Générateur professionnel</p>
+    </div>
+  </div>
+
+  <!-- Card input -->
+  <div class="card">
+    <div class="input-group">
+      <label>Nom d'utilisateur Instagram</label>
+      <div class="input-wrapper">
+        <span class="input-prefix">instagram.com/</span>
+        <input type="text" id="username" placeholder="votre_compte" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div id="errorMsg" class="error-msg">⚠ Veuillez entrer un nom d'utilisateur valide.</div>
+
+    <div class="options-row">
+      <div class="option-group">
+        <label>Taille (px)</label>
+        <select id="qrSize">
+          <option value="200">200 × 200</option>
+          <option value="256" selected>256 × 256</option>
+          <option value="300">300 × 300</option>
+          <option value="400">400 × 400</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <label>Niveau correction</label>
+        <select id="qrEcc">
+          <option value="L">L — Faible</option>
+          <option value="M" selected>M — Moyen</option>
+          <option value="Q">Q — Quartile</option>
+          <option value="H">H — Élevé</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="color-row">
+      <div class="option-group">
+        <label>Couleur QR</label>
+        <div class="color-picker-wrap">
+          <input type="color" id="qrDark" value="#000000">
+          <span class="color-label-val" id="darkVal">#000000</span>
+        </div>
+      </div>
+      <div class="option-group">
+        <label>Fond</label>
+        <div class="color-picker-wrap">
+          <input type="color" id="qrLight" value="#ffffff">
+          <span class="color-label-val" id="lightVal">#ffffff</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-generate" onclick="generateQR()">Générer le QR Code</button>
+  </div>
+
+  <!-- QR output -->
+  <div class="qr-output" id="qrOutput">
+    <div class="qr-frame">
+      <div id="qrcode"></div>
+    </div>
+    <div class="handle-badge">
+      <span class="at">@</span>
+      <span class="name" id="handleName"></span>
+    </div>
+    <div class="url-display" id="urlDisplay"></div>
+    <a class="btn-download" id="downloadBtn" href="#" onclick="downloadQR(event)">
+      ↓ Télécharger PNG
+    </a>
+  </div>
+
+</div>
+
+<script>
+  // Sync color labels
+  document.getElementById('qrDark').addEventListener('input', function() {
+    document.getElementById('darkVal').textContent = this.value;
+  });
+  document.getElementById('qrLight').addEventListener('input', function() {
+    document.getElementById('lightVal').textContent = this.value;
+  });
+
+  // Allow Enter key
+  document.getElementById('username').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') generateQR();
+  });
+
+  function generateQR() {
+    const rawInput = document.getElementById('username').value.trim();
+    const errorMsg = document.getElementById('errorMsg');
+
+    // Sanitize: strip @ and URL prefix if pasted
+    let username = rawInput
+      .replace(/^@/, '')
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+      .replace(/\/$/, '');
+
+    if (!username || !/^[\w.]+$/.test(username)) {
+      errorMsg.style.display = 'block';
+      return;
+    }
+
+    errorMsg.style.display = 'none';
+
+    const url  = `https://www.instagram.com/${username}/`;
+    const size = parseInt(document.getElementById('qrSize').value);
+    const ecc  = document.getElementById('qrEcc').value;
+    const dark = document.getElementById('qrDark').value;
+    const light= document.getElementById('qrLight').value;
+
+    const eccMap = { L: QRCode.CorrectLevel.L, M: QRCode.CorrectLevel.M,
+                     Q: QRCode.CorrectLevel.Q, H: QRCode.CorrectLevel.H };
+
+    // Clear old QR
+    const container = document.getElementById('qrcode');
+    container.innerHTML = '';
+
+    new QRCode(container, {
+      text: url,
+      width: size,
+      height: size,
+      colorDark: dark,
+      colorLight: light,
+      correctLevel: eccMap[ecc]
+    });
+
+    // Update info
+    document.getElementById('handleName').textContent = username;
+    document.getElementById('urlDisplay').textContent = url;
+
+    // Show output
+    const output = document.getElementById('qrOutput');
+    output.classList.add('visible');
+    output.style.animation = 'none';
+    void output.offsetHeight;
+    output.style.animation = '';
+  }
+
+  function downloadQR(e) {
+    e.preventDefault();
+    const canvas = document.querySelector('#qrcode canvas');
+    if (!canvas) return;
+
+    const username = document.getElementById('username').value.trim().replace(/^@/, '') || 'instagram';
+    const link = document.createElement('a');
+    link.download = `qr_instagram_${username}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+</script>
+
+</body>
+</html>
